@@ -2,6 +2,7 @@ package com.vigilant.ingestion.persistence;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -15,6 +16,7 @@ import com.vigilant.ingestion.domain.AdmittedCallEvent;
 import com.vigilant.ingestion.domain.CallEvent;
 import com.vigilant.ingestion.domain.EventAdmission;
 import com.vigilant.ingestion.domain.EventType;
+import com.vigilant.ingestion.outbox.OutboxRepository;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -211,14 +213,20 @@ public class CallEventRepository {
 
 	private final JdbcClient jdbcClient;
 	private final JsonMapper jsonMapper;
+	private final OutboxRepository outboxRepository;
 
-	public CallEventRepository(JdbcClient jdbcClient, JsonMapper jsonMapper) {
+	public CallEventRepository(JdbcClient jdbcClient, JsonMapper jsonMapper, OutboxRepository outboxRepository) {
 		this.jdbcClient = jdbcClient;
 		this.jsonMapper = jsonMapper;
+		this.outboxRepository = outboxRepository;
 	}
 
 	public IngestionDecision insert(NewCallEvent event) {
-		return decide(INSERT_SQL, event);
+		IngestionDecision decision = decide(INSERT_SQL, event);
+		if (decision == IngestionDecision.ACCEPTED) {
+			outboxRepository.enqueue(event, EventAdmission.PUBLIC, receivedAt(event.eventId()));
+		}
+		return decision;
 	}
 
 	public IngestionDecision classify(NewCallEvent event) {
@@ -226,7 +234,11 @@ public class CallEventRepository {
 	}
 
 	public IngestionDecision insertTrusted(NewCallEvent event) {
-		return decide(INSERT_TRUSTED_SQL, event);
+		IngestionDecision decision = decide(INSERT_TRUSTED_SQL, event);
+		if (decision == IngestionDecision.ACCEPTED) {
+			outboxRepository.enqueue(event, EventAdmission.TRUSTED_WRITER, receivedAt(event.eventId()));
+		}
+		return decision;
 	}
 
 	public IngestionDecision insertTrustedConsent(NewCallEvent event) {
@@ -257,6 +269,61 @@ public class CallEventRepository {
 				.param("callId", callId)
 				.query((resultSet, row) -> mapEvent(resultSet))
 				.list();
+	}
+
+	public java.util.Optional<StoredCallEventRow> findStoredByEventId(UUID eventId) {
+		return jdbcClient.sql("""
+				SELECT event_id, call_id, event_type, sequence_number, occurred_at,
+				       CAST(payload AS text) AS payload_text, received_at, admission
+				FROM call_events
+				WHERE event_id = :eventId
+				""")
+				.param("eventId", eventId)
+				.query((resultSet, row) -> new StoredCallEventRow(
+						resultSet.getObject("event_id", UUID.class),
+						resultSet.getObject("call_id", UUID.class),
+						EventType.valueOf(resultSet.getString("event_type")),
+						resultSet.getLong("sequence_number"),
+						resultSet.getObject("occurred_at", OffsetDateTime.class).toInstant(),
+						resultSet.getString("payload_text"),
+						resultSet.getObject("received_at", OffsetDateTime.class).toInstant(),
+						EventAdmission.valueOf(resultSet.getString("admission"))))
+				.optional();
+	}
+
+	public List<Long> sequenceNumbersBefore(UUID callId, long sequenceNumber) {
+		return jdbcClient.sql("""
+				SELECT sequence_number
+				FROM call_events
+				WHERE call_id = :callId
+				  AND sequence_number < :sequenceNumber
+				ORDER BY sequence_number
+				""")
+				.param("callId", callId)
+				.param("sequenceNumber", sequenceNumber)
+				.query(Long.class)
+				.list();
+	}
+
+	public java.util.Optional<UUID> eventIdForSequence(UUID callId, long sequenceNumber) {
+		return jdbcClient.sql("""
+				SELECT event_id
+				FROM call_events
+				WHERE call_id = :callId
+				  AND sequence_number = :sequenceNumber
+				""")
+				.param("callId", callId)
+				.param("sequenceNumber", sequenceNumber)
+				.query(UUID.class)
+				.optional();
+	}
+
+	private Instant receivedAt(UUID eventId) {
+		return jdbcClient.sql("SELECT received_at FROM call_events WHERE event_id = :eventId")
+				.param("eventId", eventId)
+				.query(OffsetDateTime.class)
+				.single()
+				.toInstant();
 	}
 
 	public List<AdmittedCallEvent> findAdmittedByCallIdOrderBySequenceNumber(UUID callId) {
