@@ -17,6 +17,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.vigilant.error.ApiErrorResponse.FieldViolation;
 import com.vigilant.ingestion.service.EventConflictException;
+import com.vigilant.ingestion.transcript.TranscriptPayloadException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -47,6 +48,21 @@ public class RestExceptionHandler {
 			HttpServletRequest request) {
 		List<FieldViolation> fieldErrors = exception.getConstraintViolations().stream()
 				.map(violation -> new FieldViolation(violation.getPropertyPath().toString(), violation.getMessage()))
+				.toList();
+		return ResponseEntity.badRequest().body(ApiErrorResponse.of(
+				HttpStatus.BAD_REQUEST.value(),
+				HttpStatus.BAD_REQUEST.getReasonPhrase(),
+				"Validation failed",
+				request.getRequestURI(),
+				fieldErrors));
+	}
+
+	@ExceptionHandler(TranscriptPayloadException.class)
+	public ResponseEntity<ApiErrorResponse> handleTranscriptPayload(
+			TranscriptPayloadException exception,
+			HttpServletRequest request) {
+		List<FieldViolation> fieldErrors = exception.fieldErrors().stream()
+				.map(error -> new FieldViolation(error.field(), error.message()))
 				.toList();
 		return ResponseEntity.badRequest().body(ApiErrorResponse.of(
 				HttpStatus.BAD_REQUEST.value(),

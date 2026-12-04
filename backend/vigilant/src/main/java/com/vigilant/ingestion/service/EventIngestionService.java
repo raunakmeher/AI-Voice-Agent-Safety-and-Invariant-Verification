@@ -12,6 +12,7 @@ import com.vigilant.ingestion.api.EventIngestionRequest;
 import com.vigilant.ingestion.persistence.CallEventRepository;
 import com.vigilant.ingestion.persistence.IngestionDecision;
 import com.vigilant.ingestion.persistence.NewCallEvent;
+import com.vigilant.ingestion.transcript.TranscriptProfileValidator;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -21,14 +22,17 @@ public class EventIngestionService {
 	private static final Logger log = LoggerFactory.getLogger(EventIngestionService.class);
 
 	private final CallEventRepository callEventRepository;
+	private final TranscriptProfileValidator transcriptProfileValidator;
 	private final JsonMapper jsonMapper;
 	private final TransactionTemplate transactionTemplate;
 
 	public EventIngestionService(
 			PlatformTransactionManager transactionManager,
 			CallEventRepository callEventRepository,
+			TranscriptProfileValidator transcriptProfileValidator,
 			JsonMapper jsonMapper) {
 		this.callEventRepository = callEventRepository;
+		this.transcriptProfileValidator = transcriptProfileValidator;
 		this.jsonMapper = jsonMapper;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		this.transactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
@@ -36,6 +40,7 @@ public class EventIngestionService {
 	}
 
 	public IngestionResult ingest(EventIngestionRequest request) {
+		transcriptProfileValidator.validate(request);
 		NewCallEvent event = NewCallEvent.from(request, jsonMapper);
 		IngestionDecision decision = attempt(event);
 		if (decision == IngestionDecision.RETRY) {
