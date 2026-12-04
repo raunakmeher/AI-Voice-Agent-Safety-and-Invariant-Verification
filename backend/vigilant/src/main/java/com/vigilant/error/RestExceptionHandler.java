@@ -16,8 +16,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.vigilant.error.ApiErrorResponse.FieldViolation;
+import com.vigilant.execution.ExecutionConflictException;
 import com.vigilant.ingestion.service.EventConflictException;
 import com.vigilant.ingestion.transcript.TranscriptPayloadException;
+import com.vigilant.safety.SafetyDecisionConflictException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -85,6 +87,22 @@ public class RestExceptionHandler {
 			EventConflictException exception,
 			HttpServletRequest request) {
 		log.warn("Event ingestion conflict on {}: {}", request.getRequestURI(), exception.getMessage());
+		return error(HttpStatus.CONFLICT, exception.getMessage(), request);
+	}
+
+	@ExceptionHandler(SafetyDecisionConflictException.class)
+	public ResponseEntity<ApiErrorResponse> handleSafetyConflict(
+			SafetyDecisionConflictException exception,
+			HttpServletRequest request) {
+		log.warn("Safety decision conflict on {}: {}", request.getRequestURI(), exception.getMessage());
+		return error(HttpStatus.CONFLICT, exception.getMessage(), request);
+	}
+
+	@ExceptionHandler(ExecutionConflictException.class)
+	public ResponseEntity<ApiErrorResponse> handleExecutionConflict(
+			ExecutionConflictException exception,
+			HttpServletRequest request) {
+		log.warn("Execution conflict on {}: {}", request.getRequestURI(), exception.getMessage());
 		return error(HttpStatus.CONFLICT, exception.getMessage(), request);
 	}
 

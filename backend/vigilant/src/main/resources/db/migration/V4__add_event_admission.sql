@@ -1,0 +1,2 @@
+ALTER TABLE call_events
+    ADD COLUMN admission VARCHAR(20) NOT NULL DEFAULT 'PUBLIC';
