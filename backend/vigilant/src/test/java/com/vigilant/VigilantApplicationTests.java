@@ -1,10 +1,10 @@
 package com.vigilant;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest
-class VigilantApplicationTests {
+import com.vigilant.support.PostgresIntegrationSupport;
+
+class VigilantApplicationTests extends PostgresIntegrationSupport {
 
 	@Test
 	void contextLoads() {
