@@ -55,6 +55,7 @@ public class ExecutionGateway {
 	private final ToolRegistry toolRegistry;
 	private final TrustedToolExecutionWriter trustedToolExecutionWriter;
 	private final JsonMapper jsonMapper;
+	private final ExecutionMetrics executionMetrics;
 
 	public ExecutionGateway(
 			ToolExecutionRepository toolExecutionRepository,
@@ -62,13 +63,15 @@ public class ExecutionGateway {
 			ToolConsentPolicy toolConsentPolicy,
 			ToolRegistry toolRegistry,
 			TrustedToolExecutionWriter trustedToolExecutionWriter,
-			JsonMapper jsonMapper) {
+			JsonMapper jsonMapper,
+			ExecutionMetrics executionMetrics) {
 		this.toolExecutionRepository = toolExecutionRepository;
 		this.callEventRepository = callEventRepository;
 		this.toolConsentPolicy = toolConsentPolicy;
 		this.toolRegistry = toolRegistry;
 		this.trustedToolExecutionWriter = trustedToolExecutionWriter;
 		this.jsonMapper = jsonMapper;
+		this.executionMetrics = executionMetrics;
 	}
 
 	public ExecutionOutcome execute(ExecuteToolRequest request) {
@@ -147,6 +150,7 @@ public class ExecutionGateway {
 		if (claim.kind() == ExecutionClaim.Kind.DUPLICATE) {
 			return ExecutionOutcome.duplicate(claim.execution());
 		}
+		executionMetrics.record(claim.execution().state());
 		log.info("Recorded execution {} as {}", insert.executionId(), claim.execution().state());
 		return ExecutionOutcome.recorded(claim.execution());
 	}
@@ -200,6 +204,7 @@ public class ExecutionGateway {
 			UUID evidenceEventId) {
 		StoredExecution finished = toolExecutionRepository.complete(
 				execution.executionId(), state, reason, resultRef, outcomeCode, evidenceEventId);
+		executionMetrics.record(state);
 		log.info("Finished execution {} as {}", execution.executionId(), state);
 		return ExecutionOutcome.recorded(finished);
 	}

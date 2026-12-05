@@ -87,6 +87,18 @@ public class EventProcessingRepository {
 				.update();
 	}
 
+	public long countStatus(String status) {
+		Long count = jdbcClient.sql("""
+				SELECT COUNT(*)
+				FROM processed_events
+				WHERE status = :status
+				""")
+				.param("status", status)
+				.query(Long.class)
+				.single();
+		return count == null ? 0L : count;
+	}
+
 	public long countWithStatus(String consumerName, UUID callId, String status) {
 		Long count = jdbcClient.sql("""
 				SELECT COUNT(*)

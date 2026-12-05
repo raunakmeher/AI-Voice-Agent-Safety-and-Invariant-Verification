@@ -86,6 +86,17 @@ public class VerificationJobRepository {
 				.update();
 	}
 
+	public long countOpen() {
+		Long count = jdbcClient.sql("""
+				SELECT COUNT(*)
+				FROM verification_jobs
+				WHERE status IN ('PENDING', 'RUNNING', 'FAILED')
+				""")
+				.query(Long.class)
+				.single();
+		return count == null ? 0L : count;
+	}
+
 	public long countForCall(UUID callId) {
 		Long count = jdbcClient.sql("SELECT COUNT(*) FROM verification_jobs WHERE call_id = :callId")
 				.param("callId", callId)

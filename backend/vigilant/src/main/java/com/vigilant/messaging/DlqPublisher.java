@@ -60,6 +60,9 @@ public class DlqPublisher {
 		catch (ExecutionException | TimeoutException exception) {
 			throw new IllegalStateException(exception.getClass().getSimpleName());
 		}
+		catch (RuntimeException exception) {
+			throw new IllegalStateException(exception.getClass().getSimpleName());
+		}
 		metrics.dlq();
 		log.warn("Routed event {} to the dead letter topic as {}", message.eventId(), message.failureCategory());
 	}

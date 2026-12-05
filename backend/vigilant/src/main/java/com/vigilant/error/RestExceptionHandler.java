@@ -113,7 +113,7 @@ public class RestExceptionHandler {
 	public ResponseEntity<ApiErrorResponse> handleDataAccess(
 			DataAccessException exception,
 			HttpServletRequest request) {
-		log.error("Data access failure on {}", request.getRequestURI(), exception);
+		log.error("Data access failure on {} ({})", request.getRequestURI(), exception.getMostSpecificCause().getClass().getSimpleName());
 		return error(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
 	}
 

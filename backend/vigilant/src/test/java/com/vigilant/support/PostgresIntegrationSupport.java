@@ -12,6 +12,10 @@ import org.springframework.test.context.TestPropertySource;
 		"spring.kafka.listener.auto-startup=false",
 		"spring.kafka.listener.missing-topics-fatal=false",
 		"management.health.kafka.enabled=false",
+		"management.endpoints.web.exposure.include=health,info,metrics",
+		"management.endpoint.health.access=read-only",
+		"management.endpoint.info.access=read-only",
+		"management.endpoint.metrics.access=read-only",
 		"vigilant.outbox.publisher-enabled=false",
 		"vigilant.processing.retry-enabled=false",
 		"vigilant.verification.worker-enabled=false"

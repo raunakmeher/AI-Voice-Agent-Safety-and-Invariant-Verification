@@ -19,7 +19,7 @@ public class MessagingMetrics {
 	private final Counter dlq;
 	private final Timer latency;
 
-	public MessagingMetrics(MeterRegistry registry, OutboxRepository outboxRepository) {
+	public MessagingMetrics(MeterRegistry registry, OutboxRepository outboxRepository, EventProcessingRepository processingRepository) {
 		this.published = Counter.builder("vigilant.outbox.published").register(registry);
 		this.publishFailures = Counter.builder("vigilant.outbox.publish.failures").register(registry);
 		this.processed = Counter.builder("vigilant.consumer.processed").register(registry);
@@ -28,6 +28,8 @@ public class MessagingMetrics {
 		this.dlq = Counter.builder("vigilant.consumer.dlq").register(registry);
 		this.latency = Timer.builder("vigilant.consumer.latency").register(registry);
 		io.micrometer.core.instrument.Gauge.builder("vigilant.outbox.unpublished", outboxRepository, OutboxRepository::countUnpublished)
+				.register(registry);
+		io.micrometer.core.instrument.Gauge.builder("vigilant.consumer.deferred", processingRepository, repository -> repository.countStatus("DEFERRED"))
 				.register(registry);
 	}
 
