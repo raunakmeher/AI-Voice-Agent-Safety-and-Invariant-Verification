@@ -13,7 +13,8 @@ import org.springframework.test.context.TestPropertySource;
 		"spring.kafka.listener.missing-topics-fatal=false",
 		"management.health.kafka.enabled=false",
 		"vigilant.outbox.publisher-enabled=false",
-		"vigilant.processing.retry-enabled=false"
+		"vigilant.processing.retry-enabled=false",
+		"vigilant.verification.worker-enabled=false"
 })
 public abstract class PostgresIntegrationSupport {
 

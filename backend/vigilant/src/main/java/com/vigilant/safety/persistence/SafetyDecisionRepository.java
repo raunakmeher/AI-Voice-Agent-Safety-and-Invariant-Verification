@@ -81,6 +81,21 @@ public class SafetyDecisionRepository {
 		return classify(decisionId, decision.callId(), decision.actionId(), decision.toolName());
 	}
 
+	public List<StoredSafetyDecision> findByCallId(UUID callId) {
+		return jdbcClient.sql("""
+				SELECT decision_id, call_id, action_id, tool_name, outcome, reason,
+				       CAST(required_scopes AS text) AS required_scopes_text,
+				       CAST(missing_scopes AS text) AS missing_scopes_text,
+				       sequence_watermark, decided_at
+				FROM safety_decisions
+				WHERE call_id = :callId
+				ORDER BY decided_at
+				""")
+				.param("callId", callId)
+				.query(this::mapRow)
+				.list();
+	}
+
 	public DecisionWrite classify(UUID decisionId, UUID callId, UUID actionId, String toolName) {
 		Optional<StoredSafetyDecision> stored = jdbcClient.sql(FIND_SQL)
 				.param("decisionId", decisionId)

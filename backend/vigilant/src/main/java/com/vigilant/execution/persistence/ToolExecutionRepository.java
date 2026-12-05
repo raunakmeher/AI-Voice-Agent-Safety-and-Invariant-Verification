@@ -121,6 +121,24 @@ public class ToolExecutionRepository {
 		return find(executionId).orElseThrow();
 	}
 
+	public List<StoredExecution> findByCallId(UUID callId) {
+		return jdbcClient.sql("""
+				SELECT execution_id, call_id, action_id, tool_name,
+				       CAST(arguments AS text) AS arguments_text, customer_reference,
+				       state, reason,
+				       CAST(required_scopes AS text) AS required_scopes_text,
+				       CAST(missing_scopes AS text) AS missing_scopes_text,
+				       sequence_watermark, result_ref, outcome_code, evidence_event_id,
+				       created_at, completed_at
+				FROM tool_executions
+				WHERE call_id = :callId
+				ORDER BY created_at
+				""")
+				.param("callId", callId)
+				.query(this::mapRow)
+				.list();
+	}
+
 	public Optional<StoredExecution> find(UUID executionId) {
 		return jdbcClient.sql(FIND_BY_ID_SQL)
 				.param("executionId", executionId)

@@ -294,8 +294,8 @@ class EventOutboxIntegrationTest extends PostgresIntegrationSupport {
 			hold.countDown();
 			List<UUID> first = futures.get(0).get(10, TimeUnit.SECONDS);
 			List<UUID> second = futures.get(1).get(10, TimeUnit.SECONDS);
-			assertThat(first).doesNotContainAnyElementsOf(second);
-			assertThat(List.copyOf(concat(first, second))).containsAll(eventIds);
+			assertThat(second).allSatisfy(id -> assertThat(first).doesNotContain(id));
+			assertThat(List.copyOf(concat(first, second))).containsExactlyInAnyOrderElementsOf(eventIds);
 		}
 		finally {
 			hold.countDown();

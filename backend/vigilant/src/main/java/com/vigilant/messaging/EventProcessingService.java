@@ -19,6 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.vigilant.ingestion.persistence.CallEventRepository;
 import com.vigilant.ingestion.persistence.StoredCallEventRow;
 import com.vigilant.messaging.EventProcessingRepository.ProcessedEventRow;
+import com.vigilant.verification.schedule.VerificationTrigger;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,6 +40,7 @@ public class EventProcessingService {
 	private final MessagingProperties properties;
 	private final MessagingMetrics metrics;
 	private final JsonMapper jsonMapper;
+	private final VerificationTrigger verificationTrigger;
 	private final TransactionTemplate transactionTemplate;
 	private final AtomicReference<Fault> fault = new AtomicReference<>();
 
@@ -49,13 +51,15 @@ public class EventProcessingService {
 			DlqPublisher dlqPublisher,
 			MessagingProperties properties,
 			MessagingMetrics metrics,
-			JsonMapper jsonMapper) {
+			JsonMapper jsonMapper,
+			VerificationTrigger verificationTrigger) {
 		this.processingRepository = processingRepository;
 		this.callEventRepository = callEventRepository;
 		this.dlqPublisher = dlqPublisher;
 		this.properties = properties;
 		this.metrics = metrics;
 		this.jsonMapper = jsonMapper;
+		this.verificationTrigger = verificationTrigger;
 		this.transactionTemplate = new TransactionTemplate(transactionManager);
 		this.transactionTemplate.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
 		this.transactionTemplate.setTimeout(10);
@@ -63,19 +67,27 @@ public class EventProcessingService {
 
 	public Delivery handle(String raw) {
 		Delivery delivery = processOne(raw);
-		if (delivery.kind() == Delivery.Kind.COMPLETED && delivery.callId() != null) {
-			drain(delivery.callId());
-		}
+		afterProgress(delivery);
 		return delivery;
 	}
 
 	public void retryDeferred() {
 		for (String raw : processingRepository.deferredBatch(properties.consumerGroup(), 50)) {
-			Delivery delivery = processOne(raw);
-			if (delivery.kind() == Delivery.Kind.COMPLETED && delivery.callId() != null) {
-				drain(delivery.callId());
-			}
+			afterProgress(processOne(raw));
 		}
+	}
+
+	private void afterProgress(Delivery delivery) {
+		if (delivery.callId() == null) {
+			return;
+		}
+		if (delivery.kind() != Delivery.Kind.COMPLETED && delivery.kind() != Delivery.Kind.DUPLICATE) {
+			return;
+		}
+		if (delivery.kind() == Delivery.Kind.COMPLETED) {
+			drain(delivery.callId());
+		}
+		verificationTrigger.onCallProgress(delivery.callId());
 	}
 
 	void failNext(UUID eventId, RuntimeException exception) {

@@ -13,6 +13,7 @@ import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.vigilant.error.ApiErrorResponse.FieldViolation;
@@ -20,6 +21,8 @@ import com.vigilant.execution.ExecutionConflictException;
 import com.vigilant.ingestion.service.EventConflictException;
 import com.vigilant.ingestion.transcript.TranscriptPayloadException;
 import com.vigilant.safety.SafetyDecisionConflictException;
+import com.vigilant.verification.api.VerificationNotFoundException;
+import com.vigilant.verification.api.VerificationRequestException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -114,10 +117,22 @@ public class RestExceptionHandler {
 		return error(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
 	}
 
-	@ExceptionHandler(NoResourceFoundException.class)
-	public ResponseEntity<ApiErrorResponse> handleNotFound(
-			NoResourceFoundException exception,
+	@ExceptionHandler(VerificationRequestException.class)
+	public ResponseEntity<ApiErrorResponse> handleVerificationRequest(
+			VerificationRequestException exception,
 			HttpServletRequest request) {
+		return error(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+	}
+
+	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
+	public ResponseEntity<ApiErrorResponse> handleTypeMismatch(
+			MethodArgumentTypeMismatchException exception,
+			HttpServletRequest request) {
+		return error(HttpStatus.BAD_REQUEST, "A path or query value has the wrong type", request);
+	}
+
+	@ExceptionHandler({NoResourceFoundException.class, VerificationNotFoundException.class})
+	public ResponseEntity<ApiErrorResponse> handleNotFound(Exception exception, HttpServletRequest request) {
 		return error(HttpStatus.NOT_FOUND, "Resource not found", request);
 	}
 
