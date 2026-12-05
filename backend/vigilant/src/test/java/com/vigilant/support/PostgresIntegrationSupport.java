@@ -12,6 +12,8 @@ import org.springframework.test.context.TestPropertySource;
 		"spring.kafka.listener.auto-startup=false",
 		"spring.kafka.listener.missing-topics-fatal=false",
 		"management.health.kafka.enabled=false",
+		"logging.level.org.apache.kafka=error",
+		"logging.level.kafka=error",
 		"management.endpoints.web.exposure.include=health,info,metrics",
 		"management.endpoint.health.access=read-only",
 		"management.endpoint.info.access=read-only",
