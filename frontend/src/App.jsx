@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage.jsx'
 import SystemHealthPage from './pages/SystemHealthPage.jsx'
 import VerificationPage from './pages/VerificationPage.jsx'
 import ViolationsPage from './pages/ViolationsPage.jsx'
+import RecordingsPage from './pages/RecordingsPage.jsx'
 
 export default function App() {
   return (
@@ -19,6 +20,7 @@ export default function App() {
         <Route path="violations" element={<ViolationsPage />} />
         <Route path="verification" element={<VerificationPage />} />
         <Route path="health" element={<SystemHealthPage />} />
+        <Route path="recordings" element={<RecordingsPage />} />
       </Route>
     </Routes>
   )

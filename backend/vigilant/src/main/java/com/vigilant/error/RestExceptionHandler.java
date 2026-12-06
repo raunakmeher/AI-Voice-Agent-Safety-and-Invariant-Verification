@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,6 +22,8 @@ import com.vigilant.execution.ExecutionConflictException;
 import com.vigilant.ingestion.service.EventConflictException;
 import com.vigilant.ingestion.transcript.TranscriptPayloadException;
 import com.vigilant.safety.SafetyDecisionConflictException;
+import com.vigilant.transcription.client.TranscriptionClientException;
+import com.vigilant.transcription.RecordingException;
 import com.vigilant.verification.api.VerificationNotFoundException;
 import com.vigilant.verification.api.VerificationRequestException;
 
@@ -115,6 +118,39 @@ public class RestExceptionHandler {
 			HttpServletRequest request) {
 		log.error("Data access failure on {} ({})", request.getRequestURI(), exception.getMostSpecificCause().getClass().getSimpleName());
 		return error(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred", request);
+	}
+
+	@ExceptionHandler(TranscriptionClientException.class)
+	public ResponseEntity<ApiErrorResponse> handleTranscriptionClient(
+			TranscriptionClientException exception,
+			HttpServletRequest request) {
+		HttpStatus status = switch (exception.getErrorCode()) {
+			case ENGINE_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+			case TRANSCRIPTION_TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+			case DECODE_FAILED -> HttpStatus.UNPROCESSABLE_ENTITY;
+			case EMPTY_TRANSCRIPT, TRANSCRIPTION_FAILED -> HttpStatus.BAD_GATEWAY;
+		};
+		return error(status, exception.getErrorCode().name(), request);
+	}
+
+	@ExceptionHandler(RecordingException.class)
+	public ResponseEntity<ApiErrorResponse> handleRecording(
+			RecordingException exception,
+			HttpServletRequest request) {
+		HttpStatus status = switch (exception.code()) {
+			case INVALID_UPLOAD -> HttpStatus.BAD_REQUEST;
+			case AUDIO_TOO_LARGE -> HttpStatus.PAYLOAD_TOO_LARGE;
+			case RECORDING_NOT_FOUND -> HttpStatus.NOT_FOUND;
+			case INVALID_STATE, UNASSIGNED_SEGMENTS, CONFIDENCE_UNAVAILABLE -> HttpStatus.CONFLICT;
+			case INVALID_SPEAKER_ASSIGNMENT -> HttpStatus.BAD_REQUEST;
+			case COMMIT_FAILED, TRANSCRIPTION_FAILED -> HttpStatus.BAD_GATEWAY;
+		};
+		return error(status, exception.code().name(), request);
+	}
+
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ApiErrorResponse> handleUploadTooLarge(HttpServletRequest request) {
+		return error(HttpStatus.PAYLOAD_TOO_LARGE, "AUDIO_TOO_LARGE", request);
 	}
 
 	@ExceptionHandler(VerificationRequestException.class)

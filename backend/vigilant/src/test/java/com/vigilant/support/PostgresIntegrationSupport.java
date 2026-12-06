@@ -20,7 +20,8 @@ import org.springframework.test.context.TestPropertySource;
 		"management.endpoint.metrics.access=read-only",
 		"vigilant.outbox.publisher-enabled=false",
 		"vigilant.processing.retry-enabled=false",
-		"vigilant.verification.worker-enabled=false"
+		"vigilant.verification.worker-enabled=false",
+		"vigilant.transcription.worker-enabled=false"
 })
 public abstract class PostgresIntegrationSupport {
 

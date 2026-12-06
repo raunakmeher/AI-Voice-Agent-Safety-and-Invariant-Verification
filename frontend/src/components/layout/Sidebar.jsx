@@ -1,9 +1,10 @@
-import { Activity, ClipboardList, LayoutDashboard, Phone, ShieldAlert, Stethoscope } from 'lucide-react'
+import { Activity, ClipboardList, LayoutDashboard, Phone, ShieldAlert, Stethoscope, AudioLines } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 const links = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/calls', label: 'Calls', icon: Phone },
+  { to: '/recordings', label: 'Recordings', icon: AudioLines },
   { to: '/violations', label: 'Findings', icon: ShieldAlert },
   { to: '/verification', label: 'Verification', icon: ClipboardList },
   { to: '/health', label: 'System', icon: Activity },
