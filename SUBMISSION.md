@@ -4,7 +4,7 @@
 - Institution: **Vellore Institute of Technology**
 - Roll number: **23BCE8165**
 - Repository URL: **https://github.com/raunakmeher/yubi-challenge**
-- Exact commit SHA: **[Exact commit SHA]**
+- Exact commit SHA: **b35eef71320fdef7591fb6d2f1a20ec8f58c6b0a**
 
 ## Problem Definition
 
