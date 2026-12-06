@@ -1,0 +1,16 @@
+.git
+.idea
+.vscode
+.env
+.env.*
+!.env.example
+**/target
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/dist
+performance/results
+transcription-service/models
+*.log
